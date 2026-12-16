@@ -1,0 +1,41 @@
+name: Profil görsellerini güncelle
+
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: profil-gorselleri
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: tools/yourtomo/.bun-version
+
+      - name: Kedi sahnesi ve 3B katkı şehri
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PET_USER: ygtkms
+          PET_TZ_OFFSET_MINUTES: "180"   # Türkiye, UTC+3
+          PET_NAME: "Yiğit"
+          PET_ACCENT: "#22c55e"
+          PET_ATTRIBUTION: "false"
+          PET_OUTPUT_DIR: ${{ github.workspace }}/dist
+        run: bun tools/yourtomo/generate.ts
+
+      - name: Görselleri kaydet
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dist
+          git diff --cached --quiet || { git commit -m "Update pet state [skip ci]"; git push; }
