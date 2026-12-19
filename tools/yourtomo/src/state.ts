@@ -35,7 +35,7 @@ export interface CiInfo {
 
 // Owner's local timezone offset from UTC, in minutes (e.g. 330 = UTC+5:30).
 // Drives the sleeping window + time-aware greeting. Set PET_TZ_OFFSET_MINUTES.
-const TZ_OFFSET_MIN = (() => {
+export const TZ_OFFSET_MIN = (() => {
     const n = parseInt(process.env.PET_TZ_OFFSET_MINUTES ?? "0", 10);
     return isNaN(n) ? 0 : n;
 })();
@@ -247,10 +247,9 @@ function decideInner(events: any[], activity: Activity = {}, ci: CiInfo = {}, no
     const lastAge = lastPush ? now.getTime() - lastPush.getTime() : null;
     const hour = localHour(now);
     if (hour >= 0 && hour < 6 && (lastAge === null || lastAge > 6 * 3600e3)) {
-        const local = new Date(now.getTime() + TZ_OFFSET_MIN * 60000);
-        const hh = String(local.getUTCHours()).padStart(2, "0");
-        const mm = String(local.getUTCMinutes()).padStart(2, "0");
-        return { state: "sleeping", caption: `sleeping - it is ${hh}:${mm} local time right now`, apiOk: true };
+        // no clock here: the card is redrawn every few hours, so "now" would be stale.
+        // the footer carries the time the card was drawn instead.
+        return { state: "sleeping", caption: "sleeping - it was night here", apiOk: true };
     }
 
     // planned absence: never punish it with hungry/grumpy

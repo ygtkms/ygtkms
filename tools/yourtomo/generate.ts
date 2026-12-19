@@ -5,12 +5,13 @@ import { mkdirSync, writeFileSync, readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { fetchEvents, fetchRepos, fetchLanguages, fetchCiStatus, fetchProfile, fetchOpenIssues } from "./src/githubApi.ts";
 import { fetchCalendar, fetchActivity } from "./src/graphApi.ts";
-import { decide, applyForceState, greetingFor, ownerHour, currentStreak, isBirthday, lastPushedRepo, milestone, isWeekend, season, weeklyDigest } from "./src/state.ts";
+import { TZ_OFFSET_MIN, decide, applyForceState, greetingFor, ownerHour, currentStreak, isBirthday, lastPushedRepo, milestone, isWeekend, season, weeklyDigest } from "./src/state.ts";
 import { buildSvg, PALETTES } from "./src/render.ts";
 import { buildGraphSvg } from "./src/graphRender.ts";
 import { buildIsoSvg } from "./src/isoRender.ts";
 import { buildBadgeSvg } from "./src/badgeRender.ts";
 import { langsChart } from "./src/charts.ts";
+import { plural, updatedStamp } from "./src/label.ts";
 
 const USER = process.env.PET_USER || "prsdx";
 const OUT_DIR = process.env.PET_OUTPUT_DIR || "dist";
@@ -52,7 +53,7 @@ async function main(): Promise<void> {
     const streak = currentStreak(calendar?.days ?? null);
     const week = weeklyDigest(events, now);
     const labelExtra: string[] = [];
-    if (week.pushes || week.merged) labelExtra.push(`${week.pushes} pushes · ${week.merged} prs this week`);
+    if (week.pushes || week.merged) labelExtra.push(`${plural(week.pushes, "push", "pushes")} · ${plural(week.merged, "merged PR", "merged PRs")} this week`);
     if (calendar) labelExtra.push(`${calendar.total} contributions this year`);
     if (starMilestone) labelExtra.push(`just hit ${starMilestone} stars!!`);
     if (followerMilestone) labelExtra.push(`just hit ${followerMilestone} followers!!`);
@@ -70,6 +71,7 @@ async function main(): Promise<void> {
         touchGrass: streak >= 21,
         confetti: starMilestone !== null || followerMilestone !== null,
         labelExtra,
+        updated: updatedStamp(now, TZ_OFFSET_MIN),
     };
 
     mkdirSync(OUT_DIR, { recursive: true });
@@ -78,10 +80,10 @@ async function main(): Promise<void> {
     const outputs: Record<string, string> = {
         "pet.svg": buildSvg(status.state, status.caption, "dark", greeting, CONTACT, ATTRIBUTION, scene),
         "pet-light.svg": buildSvg(status.state, status.caption, "light", greeting, CONTACT, ATTRIBUTION, scene),
-        "graph.svg": buildGraphSvg(status.state, status.caption, calendar, "dark", ATTRIBUTION),
-        "graph-light.svg": buildGraphSvg(status.state, status.caption, calendar, "light", ATTRIBUTION),
-        "isocat.svg": buildIsoSvg(status.state, status.caption, calendar, "dark", ATTRIBUTION),
-        "isocat-light.svg": buildIsoSvg(status.state, status.caption, calendar, "light", ATTRIBUTION),
+        "graph.svg": buildGraphSvg(status.state, status.caption, calendar, "dark", ATTRIBUTION, scene.updated),
+        "graph-light.svg": buildGraphSvg(status.state, status.caption, calendar, "light", ATTRIBUTION, scene.updated),
+        "isocat.svg": buildIsoSvg(status.state, status.caption, calendar, "dark", ATTRIBUTION, scene.updated),
+        "isocat-light.svg": buildIsoSvg(status.state, status.caption, calendar, "light", ATTRIBUTION, scene.updated),
         "langs.svg": langsChart(langs, repos.length, PALETTES.dark),
         "langs-light.svg": langsChart(langs, repos.length, PALETTES.light),
         "pet-badge.svg": buildBadgeSvg(status.state, status.caption),

@@ -11,6 +11,7 @@
 import * as sprites from "./sprites.ts";
 import { skyPhase } from "./state.ts";
 import * as scene from "./scene.ts";
+import { footerSvg } from "./label.ts";
 
 const PX = 6;
 const WIDTH = 894, HEIGHT = 190;
@@ -388,6 +389,7 @@ export interface SceneOpts {
     touchGrass?: boolean; // streak >= 21: the sign appears
     confetti?: boolean;   // star/follower milestone this run
     labelExtra?: string[]; // extra " · "-joined caption-strip segments
+    updated?: string;      // e.g. "updated 00:56 UTC+3", when this card was drawn
 }
 
 export function tidyCaption(state: string, caption: string): string {
@@ -431,13 +433,17 @@ export function buildSvg(state: string, caption: string, palette = "dark", greet
         parts.push(...guideBubbles(pal, contact, opts.hackingOn ?? ""));
     }
     if (opts.confetti) parts.push(...confettiProp(pal));
-    let label = `state: ${state} · ${tidyCaption(state, caption)}`;
-    if ((opts.streakDays ?? 0) >= 3) label += ` · ${opts.streakDays}-day streak`;
-    if (opts.birthday) label += " · it is my github birthday!!";
-    if (opts.labelExtra && opts.labelExtra.length) label += ` · ${opts.labelExtra.join(" · ")}`;
-    label += " · regenerated every 6h";
-    if (attribution) label += " · github-pet by prsdx";
-    parts.push(`<text x="16" y="${HEIGHT - 10}" font-family="monospace" font-size="12" fill="${pal.text}">${esc(label)}</text>`);
+    const segs = [`state: ${state}`, tidyCaption(state, caption)];
+    if ((opts.streakDays ?? 0) >= 3) segs.push(`${opts.streakDays}-day streak`);
+    if (opts.birthday) segs.push("it is my github birthday!!");
+    if (opts.labelExtra && opts.labelExtra.length) segs.push(...opts.labelExtra);
+    segs.push(opts.updated || "updated every 6h");
+    if (attribution) segs.push("github-pet by prsdx");
+    const footer = footerSvg(segs, WIDTH, HEIGHT, pal.text);
+    parts.push(footer.svg);
+    const totalH = HEIGHT + footer.extra;
+    parts[0] = `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${totalH}" viewBox="0 0 ${WIDTH} ${totalH}" role="img" aria-label="github pet: ${esc(state)}">`;
+    parts[2] = `<rect width="${WIDTH}" height="${totalH}" fill="${pal.bg}"/>`;
     parts.push("</svg>");
     return parts.join("\n");
 }

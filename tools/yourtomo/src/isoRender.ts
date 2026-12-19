@@ -5,6 +5,7 @@
 
 import * as sprites from "./sprites.ts";
 import type { Calendar } from "./graphApi.ts";
+import { footerSvg } from "./label.ts";
 
 const WIDTH = 894, HEIGHT = 344; // 344 = fits front-edge month labels for the latest weeks (max y = 336)
 const HX = 8, HY = 4;           // iso half-extents (2:1 projection)
@@ -124,7 +125,7 @@ function kitty(state: string, pal: any, colors: Record<string, string>, path: Ar
     return cat;
 }
 
-export function buildIsoSvg(state: string, caption: string, calendar: Calendar | null, palette = "dark", attribution = true): string {
+export function buildIsoSvg(state: string, caption: string, calendar: Calendar | null, palette = "dark", attribution = true, updated = ""): string {
     const pal = { ...PALETTES[palette] };
     if (state === "overheat") pal.body = "#ff7b72";
     const colors = { X: pal.body, p: pal.pink };
@@ -178,11 +179,15 @@ export function buildIsoSvg(state: string, caption: string, calendar: Calendar |
     }
     parts.push(...kitty(state, pal, colors, path));
 
-    let label = `state: ${state} · ${caption.startsWith(state + " - ") ? caption.slice(state.length + 3) : caption}`;
-    label += total !== null ? ` · ${total} contributions this year` : " · graph data unavailable";
-    label += " · regenerated every 6h";
-    if (attribution) label += " · github-pet by prsdx";
-    parts.push(`<text x="16" y="${HEIGHT - 10}" font-family="monospace" font-size="12" fill="${pal.text}">${esc(label)}</text>`);
+    const segs = [`state: ${state}`, caption.startsWith(state + " - ") ? caption.slice(state.length + 3) : caption];
+    segs.push(total !== null ? `${total} contributions this year` : "graph data unavailable");
+    segs.push(updated || "updated every 6h");
+    if (attribution) segs.push("github-pet by prsdx");
+    const footer = footerSvg(segs, WIDTH, HEIGHT, pal.text);
+    parts.push(footer.svg);
+    const totalH = HEIGHT + footer.extra;
+    parts[0] = `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${totalH}" viewBox="0 0 ${WIDTH} ${totalH}" role="img" aria-label="isometric contribution calendar cat: ${esc(state)}">`;
+    parts[2] = `<rect width="${WIDTH}" height="${totalH}" fill="${pal.bg}"/>`;
     parts.push("</svg>");
     return parts.join("\n");
 }
