@@ -64,6 +64,7 @@ async function main(): Promise<void> {
         streakDays: streak,
         birthday: isBirthday(profile?.createdAt, now),
         hour: ownerHour(now),
+        skyAt: now,
         accent: process.env.PET_ACCENT || "",
         weekend: isWeekend(now),
         topLang: Object.entries(langs).sort((a, b) => b[1] - a[1])[0]?.[0] ?? "",

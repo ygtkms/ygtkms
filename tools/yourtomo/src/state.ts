@@ -240,7 +240,7 @@ function decideInner(events: any[], activity: Activity = {}, ci: CiInfo = {}, no
     }
 
     if (merged || pushes24h.length >= 3) {
-        const why = merged ? `${merged} pr merged` : `${pushes24h.length} pushes`;
+        const why = merged ? `${merged} ${merged === 1 ? "PR" : "PRs"} merged` : `${pushes24h.length} pushes`;
         return { state: "zoomies", caption: `zoomies!! ${why} in the last 24h`, apiOk: true };
     }
 
