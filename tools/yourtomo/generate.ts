@@ -60,7 +60,7 @@ async function main(): Promise<void> {
 
     // scene signals - all derived from real data
     const scene = {
-        hackingOn: lastPushedRepo(events) ?? "",
+        workingOn: lastPushedRepo(events) ?? "",
         streakDays: streak,
         birthday: isBirthday(profile?.createdAt, now),
         hour: ownerHour(now),

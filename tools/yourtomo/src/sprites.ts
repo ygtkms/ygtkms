@@ -185,14 +185,32 @@ export const PUMPKIN = [
     "..ooooo...",
 ];
 
-// weekend lemonade (y = drink, s = straw)
+// weekend lemonade: a glass (w) with a lemon slice (l) on the rim and a straw (s)
 export const LEMONADE = [
-    "s....",
-    ".s...",
-    "yyyy.",
-    "yyyy.",
-    "yyyy.",
-    ".yyy.",
+    ".......s.",
+    "......s..",
+    ".ll..s...",
+    "llllws.w.",
+    "wyyyyyyw.",
+    "wyyyyyyw.",
+    "wyyyyyyw.",
+    "wyyyyyyw.",
+    ".wyyyyw..",
+    ".wwwwww..",
+];
+
+// cat grass in a pot (g = blades, p = pot, r = rim), keeps the right end of the scene from looking empty
+export const CAT_GRASS = [
+    ".g...g..g.",
+    ".gg.g..gg.",
+    "..g.gg.g..",
+    "g.gg.ggg.g",
+    ".gggggggg.",
+    "rrrrrrrrrr",
+    ".pppppppp.",
+    ".pppppppp.",
+    "..pppppp..",
+    "..pppppp..",
 ];
 
 // weekend shades: overlay on the sitting cat grid (rows 4-5, over the eyes)
