@@ -9,9 +9,9 @@
 // (Also fixes a latent bug: the yarn ball was drawn at y=0 instead of ground level.)
 
 import * as sprites from "./sprites.ts";
-import { skyPhase } from "./state.ts";
 import * as scene from "./scene.ts";
 import { footerSvg } from "./label.ts";
+import { skySvg } from "./sky.ts";
 
 const PX = 6;
 const WIDTH = 894, HEIGHT = 190;
@@ -21,6 +21,19 @@ const HOME_X = 70, YARN_X = 430, BOWL_X = 640;
 const FIRE_X = 210, CAKE_X = 792, LEMONADE_X = BOWL_X + 76, TROPHY_X = 752, GRASS_X = 846;
 const CAT_AT_BOWL = 500, CAT_AT_YARN = 320;
 const INTRO_S = 7;
+
+// where the sky is computed for (default: Istanbul). PET_LAT / PET_LON override it.
+const SKY_LAT = Number(process.env.PET_LAT ?? 41.01);
+const SKY_LON = Number(process.env.PET_LON ?? 28.98);
+
+// without an exact time (rebuild-pet.ts, previews) use today at the given owner-local hour
+function skyDate(opts: { skyAt?: Date; hour?: number }): Date {
+    if (opts.skyAt) return opts.skyAt;
+    const offsetMin = Number(process.env.PET_TZ_OFFSET_MINUTES ?? 0) || 0;
+    const d = new Date();
+    d.setUTCHours((opts.hour ?? 12) - Math.floor(offsetMin / 60), 0, 0, 0);
+    return d;
+}
 
 type Pal = Record<string, string>;
 
@@ -215,23 +228,6 @@ function guideBubbles(pal: Pal, contact = "", workingOn = ""): string[] {
     return out;
 }
 
-// day/night sky by the owner's local hour: tint overlay, stars + moon at night.
-// drawn first (behind everything); all animation pre-baked SMIL.
-function sky(pal: Pal, phase: string, dark: boolean): string[] {
-    const out: string[] = [];
-    if (phase === "dawn") out.push(`<rect width="${WIDTH}" height="${GROUND_Y}" fill="${dark ? "#f77825" : "#ffd8a8"}" opacity="${dark ? 0.10 : 0.35}"/>`);
-    if (phase === "dusk") out.push(`<rect width="${WIDTH}" height="${GROUND_Y}" fill="#f77825" opacity="${dark ? 0.10 : 0.25}"/>`);
-    if (phase === "night") {
-        out.push(`<rect width="${WIDTH}" height="${GROUND_Y}" fill="${dark ? "#02060f" : "#0d1117"}" opacity="${dark ? 0.4 : 0.12}"/>`);
-        out.push(...rects(sprites.MOON, { m: pal.moon }, 24, 16, 3));
-        // twinkling stars, kept below the speech-bubble band
-        const spots: Array<[number, number, string]> = [[120, 72, "0s"], [260, 88, "0.7s"], [400, 70, "1.3s"], [520, 86, "0.4s"], [700, 72, "1.7s"], [820, 90, "1s"]];
-        for (const [sx, sy, beg] of spots) {
-            out.push(`<rect x="${sx}" y="${sy}" width="3" height="3" fill="${pal.star}"><animate attributeName="opacity" values="1;0.2;1" dur="2.2s" begin="${beg}" repeatCount="indefinite"/></rect>`);
-        }
-    }
-    return out;
-}
 
 // streak campfire: two-frame flame flicker + a rising smoke puff.
 // shown when the owner has a 3+ day contribution streak.
@@ -380,7 +376,8 @@ export interface SceneOpts {
     workingOn?: string;   // repo name for the rotating "working on X" bubble
     streakDays?: number;  // >= 3 lights the campfire
     birthday?: boolean;   // account's github-iversary: cake with candle
-    hour?: number;        // owner-local hour 0-23, drives the sky phase
+    hour?: number;        // owner-local hour 0-23 (fallback for the sky when skyAt is missing)
+    skyAt?: Date;         // moment the card is drawn; the sky engine places sun and moon for it
     bodyOverride?: string;
     accent?: string;      // "#rrggbb" brand color override (accent + collar)
     weekend?: boolean;    // owner-local Sat/Sun: shades + lemonade for happy states
@@ -410,7 +407,7 @@ export function buildSvg(state: string, caption: string, palette = "dark", greet
         `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}" role="img" aria-label="github pet: ${esc(state)}">`,
         `<title>github pet - ${esc(state)}</title>`,
         `<rect width="${WIDTH}" height="${HEIGHT}" fill="${pal.bg}"/>`,
-        ...sky(pal, skyPhase(opts.hour ?? 12), palette === "dark"),
+        ...skySvg(skyDate(opts), { width: WIDTH, horizonY: GROUND_Y, light: palette === "light", lat: SKY_LAT, lon: SKY_LON }).svg,
         `<line x1="0" y1="${GROUND_Y}" x2="${WIDTH}" y2="${GROUND_Y}" stroke="${pal.ground}" stroke-width="2" stroke-dasharray="8 8"/>`,
     ];
     if ((opts.streakDays ?? 0) >= 3) parts.push(scene.campfireSvg(FIRE_X + 50, GROUND_Y));
