@@ -122,7 +122,7 @@ export function isBirthday(createdAt: string | null | undefined, now = new Date(
     return local.getUTCMonth() + 1 === parseInt(m[1], 10) && local.getUTCDate() === parseInt(m[2], 10);
 }
 
-// most recently pushed repo (short name), for the "hacking on X" bubble
+// most recently pushed repo (short name), for the "working on X" bubble
 export function lastPushedRepo(events: any[]): string | null {
     for (const e of events) {
         if (e?.type === "PushEvent") {
@@ -182,7 +182,7 @@ export function isWeekend(now = new Date()): boolean {
 export function season(now = new Date()): "pumpkin" | "nye" | "" {
     const local = new Date(now.getTime() + TZ_OFFSET_MIN * 60000);
     const m = local.getUTCMonth() + 1, d = local.getUTCDate();
-    if (m === 10) return "pumpkin";          // hacktober
+    if (m === 10) return "pumpkin";          // october
     if ((m === 12 && d === 31) || (m === 1 && d === 1)) return "nye";
     return "";
 }

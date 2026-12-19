@@ -18,7 +18,7 @@ const WIDTH = 894, HEIGHT = 190;
 const GROUND_Y = 158;
 const CAT_Y = GROUND_Y - 16 * PX;
 const HOME_X = 70, YARN_X = 430, BOWL_X = 640;
-const FIRE_X = 210, CAKE_X = 792;
+const FIRE_X = 210, CAKE_X = 792, LEMONADE_X = BOWL_X + 76, TROPHY_X = 752, GRASS_X = 846;
 const CAT_AT_BOWL = 500, CAT_AT_YARN = 320;
 const INTRO_S = 7;
 
@@ -193,9 +193,9 @@ function welcome(pal: Pal, greeting: string): string[] {
 
 // guide mode: rotating hint bubbles, top-right, one at a time on a loop.
 // (pre-baked rotation - the svg cannot see where the visitor actually is)
-function guideBubbles(pal: Pal, contact = "", hackingOn = ""): string[] {
+function guideBubbles(pal: Pal, contact = "", workingOn = ""): string[] {
     const hints: string[] = [];
-    if (hackingOn) hints.push(`hacking on ${hackingOn}`);
+    if (workingOn) hints.push(`working on ${workingOn}`);
     hints.push("featured projects ↓", "live stats + graphs ↓");
     if (contact) hints.push(`say hi: ${contact}`);
     const dur = 18, slot = dur / hints.length;
@@ -372,12 +372,12 @@ function routineCat(state: string, pal: Pal, _colors: Record<string, string>, we
         });
     }
     const cat = [scene.catActor(ROUTINE, dur, INTRO_S, CAT_TOP, overlay.join(""))];
-    if (state === "release") cat.push(...rects(sprites.TROPHY, { y: pal.gold }, 740, GROUND_Y - 8 * 3, 3));
+    if (state === "release") cat.push(...rects(sprites.TROPHY, { y: pal.gold }, TROPHY_X, GROUND_Y - 8 * 3, 3));
     return cat;
 }
 
 export interface SceneOpts {
-    hackingOn?: string;   // repo name for the rotating "hacking on X" bubble
+    workingOn?: string;   // repo name for the rotating "working on X" bubble
     streakDays?: number;  // >= 3 lights the campfire
     birthday?: boolean;   // account's github-iversary: cake with candle
     hour?: number;        // owner-local hour 0-23, drives the sky phase
@@ -416,11 +416,12 @@ export function buildSvg(state: string, caption: string, palette = "dark", greet
     if ((opts.streakDays ?? 0) >= 3) parts.push(scene.campfireSvg(FIRE_X + 50, GROUND_Y));
     if (opts.touchGrass) parts.push(...signProp(pal));
     if (opts.birthday) parts.push(...cakeProp(pal));
+    parts.push(...rects(sprites.CAT_GRASS, { g: pal.tag, r: pal.wood, p: pal.wood }, GRASS_X, GROUND_Y - sprites.CAT_GRASS.length * 3, 3));
     if (opts.seasonal === "pumpkin") parts.push(...rects(sprites.PUMPKIN, { o: pal.pumpkin, g: pal.tag }, 150, GROUND_Y - 7 * 3, 3));
     if (opts.seasonal === "nye") parts.push(...fireworksProp(pal));
     const shadesOn = !!opts.weekend && ["content", "zoomies", "release"].includes(state);
     if (opts.weekend && state !== "sleeping" && state !== "hibernating") {
-        parts.push(...rects(sprites.LEMONADE, { y: pal.lemon, s: pal.pink }, BOWL_X + 110, GROUND_Y - 6 * 3, 3));
+        parts.push(...rects(sprites.LEMONADE, { y: pal.lemon, s: pal.pink, l: pal.lemon, w: pal.body }, LEMONADE_X, GROUND_Y - sprites.LEMONADE.length * 3, 3));
     }
     if (state === "sleeping" || state === "hibernating") {
         parts.push(...sleepingCat(pal, colors, opts.topLang ?? ""));
@@ -430,7 +431,7 @@ export function buildSvg(state: string, caption: string, palette = "dark", greet
         parts.push(...sceneProps(state, dur, INTRO_S, playing));
         parts.push(...routineCat(state, pal, colors, shadesOn));
         parts.push(...welcome(pal, greeting));
-        parts.push(...guideBubbles(pal, contact, opts.hackingOn ?? ""));
+        parts.push(...guideBubbles(pal, contact, opts.workingOn ?? ""));
     }
     if (opts.confetti) parts.push(...confettiProp(pal));
     const segs = [`state: ${state}`, tidyCaption(state, caption)];
