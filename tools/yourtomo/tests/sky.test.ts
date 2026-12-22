@@ -82,3 +82,27 @@ describe("footer", () => {
         expect(plural(2, "push", "pushes")).toBe("2 pushes");
     });
 });
+
+describe("moon drawing", () => {
+    const { moonSvg } = require("../src/moon.ts");
+    const litCells = (phase: number) => {
+        const svg = moonSvg({ cx: 50, cy: 50, radius: 18, cell: 2, phase, fraction: (1 - Math.cos(2 * Math.PI * phase)) / 2, night: 1, shadow: "#151b33" }).join("");
+        return (svg.match(/fill="#(efe9d2|d8d1b6|a69e83|958d74|fffbec|b9b39b)"/g) || []).length;
+    };
+    test("full moon is mostly lit, new moon is not", () => {
+        expect(litCells(0.5)).toBeGreaterThan(220);
+        expect(litCells(0.0)).toBeLessThan(5);
+    });
+    test("first quarter is lit on the right, last quarter on the left", () => {
+        const svg = (p: number) => moonSvg({ cx: 50, cy: 50, radius: 18, cell: 2, phase: p, fraction: 0.5, night: 1, shadow: "#151b33" }).join("");
+        const litX = (s: string) => [...s.matchAll(/<rect x="(\d+)"[^>]*fill="#(?:efe9d2|d8d1b6|a69e83|958d74|fffbec)"/g)].map((m) => Number(m[1]));
+        const avg = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length;
+        expect(avg(litX(svg(0.25)))).toBeGreaterThan(50);
+        expect(avg(litX(svg(0.75)))).toBeLessThan(50);
+    });
+    test("dark side and halo only at night", () => {
+        const day = moonSvg({ cx: 50, cy: 50, radius: 18, cell: 2, phase: 0.25, fraction: 0.5, night: 0, shadow: "#4f86c4" }).join("");
+        expect(day).not.toContain("radialGradient");
+        expect(day).not.toContain("#4f86c4");
+    });
+});
