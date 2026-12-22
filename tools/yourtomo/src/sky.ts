@@ -12,6 +12,8 @@
 //   astronomical (< -12°)   near-black navy, full star field
 // The moon is drawn where it stands in the sky, with its real phase.
 
+import { moonSvg } from "./moon.ts";
+
 const RAD = Math.PI / 180;
 const DAY_MS = 86400000;
 const J1970 = 2440588, J2000 = 2451545;
@@ -193,18 +195,13 @@ export function skySvg(date: Date, o: SkyOpts): { svg: string[]; sunAlt: number;
         out.push(...disc(sunXY[0], sunXY[1], 12, 3, () => true, color, color));
     }
 
-    // moon with its real phase
+    // moon with its real phase, craters and maria (see moon.ts)
     const moonXY = moon.alt > -1 ? place(moon, o.width, o.horizonY) : null;
     if (moonXY) {
-        const { phase } = moonIllumination(date);
-        const k = Math.cos(2 * Math.PI * phase); // 1 new, -1 full
-        const waxing = phase < 0.5;
-        const dim = toHex(lift(mix(zenith, [40, 46, 70], 0.5)));
-        out.push(...disc(moonXY[0], moonXY[1], 10, 2, (nx, ny) => {
-            const w = Math.sqrt(Math.max(0, 1 - ny * ny));
-            const litSide = waxing ? nx > k * w : nx < -k * w;
-            return litSide ? (nx * 0.6 + ny * 0.8 > 0.55 ? "#d9d3bd" : true) : false;
-        }, "#f1ebd2", dim));
+        const { phase, fraction } = moonIllumination(date);
+        const night = Math.max(0, Math.min(1, (-sun.alt + 2) / 10)); // 0 in daylight, 1 from about -8°
+        const shadow = toHex(lift(mix(mix(zenith, [24, 30, 52], 0.55), [70, 78, 104], 0.35 * night)));
+        out.push(...moonSvg({ cx: moonXY[0], cy: Math.max(moonXY[1], 24), radius: 18, cell: 2, phase, fraction, night, shadow }));
     }
 
     out.push("</g>");
